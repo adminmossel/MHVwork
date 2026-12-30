@@ -1137,6 +1137,19 @@ html[data-skin="clean"] .av-day.shift::after{ background:#FF9F0A; }
 html[data-skin="clean"] .sw input:checked + i{ background:var(--skin-ink); }
 html[data-skin="clean"] .sw input:checked + i::after{ background:var(--skin-on); }
 html[data-skin="clean"][data-theme="light"] .card, html[data-skin="clean"][data-theme="light"] .prof-card, html[data-skin="clean"][data-theme="light"] .stat-tile{ background:#fff; }
+
+/* overgang inloggen → app (gelijk in index.html en app.html) */
+#authLoader,#loader{background:var(--ld-bg)}
+#loader{transition:transform .6s cubic-bezier(.76,0,.24,1)}
+#loader.out{transform:translateY(-100%);pointer-events:none}
+.ld-mark{animation:none;box-shadow:none}
+.ld-bar{width:96px;height:2px;opacity:1;animation:none}
+.ld-bar span{width:100%;background:var(--mhv-yellow,#F5C800);transform-origin:left;animation:fill 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(.92)}}
+
+/* ═══ laden en geweigerd (eigen animaties) ═══ */
+#authLoader,#loader{background:#0C0D12!important;--ld-sub:rgba(255,255,255,.6)}
+.ld-art svg{width:min(60vw,240px);height:auto;display:block}
 </style>
 <script>
 // Thema zo vroeg mogelijk toepassen (vóór de eerste paint) om een flits van het verkeerde thema te voorkomen.
@@ -1160,9 +1173,9 @@ html[data-skin="clean"][data-theme="light"] .card, html[data-skin="clean"][data-
 <body>
 
 <div id="loader">
-  <img class="ld-mark" src="icon.svg" alt="MHVwork">
-  <div class="ld-word">MHV<em>work</em></div>
-  <div class="ld-bar"><span></span></div>
+  <div class="ld-art"></div>
+  <script src="loader.js"></script>
+  <script>MHVLoad.start(document.querySelector('#loader .ld-art'))</script>
   <div class="ld-caption">Laden</div>
 </div>
 
@@ -1404,7 +1417,11 @@ window.addEventListener('mhv:ready', async ()=>{
   } catch(err){ console.error('mhv:ready fout:', err); }
   finally {
     const l=document.getElementById('loader'), a=document.getElementById('app');
-    if(l) l.style.display='none';
+    if(l){
+      const weg=()=>{ l.classList.add('out'); setTimeout(()=>l.style.display='none',650); };
+      if(!window.MHVLoad) weg(); else if(U&&U.name) MHVLoad.done(weg); else { MHVLoad.stop(); weg(); }
+    }
+    if(U&&U.name&&U.email) try{ localStorage.setItem('mhv_last',JSON.stringify({name:U.name,photo:U.photoData||'',email:U.email})); }catch(e){}
     if(a) a.style.display='flex';
     // Toon de startview — forceer display
     const startView=U&&U.role==='software'?'devacc':'home';

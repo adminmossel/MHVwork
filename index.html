@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>MHVwork</title>
-<meta name="theme-color" content="#05070D">
+<meta name="theme-color" content="#1A3BB5">
 <script>try{if(localStorage.getItem('mhv_skin')==='clean')document.documentElement.setAttribute('data-skin','clean')}catch(e){}</script>
 <script src="i18n.js"></script>
 <script src="i18n-en.js"></script>
@@ -53,9 +53,17 @@ if (!window.location.pathname.includes("app.html")) {
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
         if (snap.exists()) {
+          if (!user.isAnonymous) try {
+            const d = snap.data();
+            localStorage.setItem('mhv_last', JSON.stringify({name:d.name||'', photo:d.photoData||'', email:user.email||''}));
+          } catch(e) {}
           window.location.href = "app.html" + _goSuffix;
         } else if (user.email === 'h.mhvwork@gmail.com' || user.email === 'tyg01132@gmail.com') {
           window.location.href = "app.html" + _goSuffix;
+        } else if (window._tried && !user.isAnonymous) {
+          hideAuthLoader(); document.getElementById('loginBtn').disabled = false;
+          showDenied('Voor dit account is geen toegang tot MHVwork. Neem contact op met de beheerder.');
+          signOut(auth);
         }
       } catch(e) {
         if (user.email === 'h.mhvwork@gmail.com' || user.email === 'tyg01132@gmail.com') {
@@ -67,6 +75,7 @@ if (!window.location.pathname.includes("app.html")) {
 }
 
 window._login = async (email, pass) => {
+  await setPersistence(auth, document.getElementById('keepIn').checked ? browserLocalPersistence : browserSessionPersistence);
   return signInWithEmailAndPassword(auth, email, pass);
 };
 window._sendReset = async (email) => {
@@ -378,61 +387,214 @@ body{ overflow-x:hidden; background:#EEF0F6; overscroll-behavior-y:none; }
 .scan-bar p{ font-size:14.5px; line-height:1.45; margin-bottom:14px; min-height:42px; }
 .scan-bar button{ font-family:inherit; font-size:15px; font-weight:700; color:#fff; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:13px; padding:12px 28px; cursor:pointer; }
 
-/* ═══ v1.8 — Loginpagina: vlak, rustig, één kolom. Geen verlopen, geen gloed, vaste 8px-ritme. ═══ */
-:root{ --lg-bg:#000; --lg-surface:#0E0E0F; --lg-line:#262628; --lg-text:#F5F5F7; --lg-mute:#98989F; --lg-faint:#6B6B72; --lg-accent:#F5C800; --lg-on:#111; }
-html[data-skin="clean"]{ --lg-accent:#FFFFFF; --lg-on:#000; }
-html,body{ background:var(--lg-bg); color:var(--lg-text); }
-.screen{ display:block; min-height:100vh; background:var(--lg-bg); }
-.brand-panel{ display:none !important; }
-.form-panel{ background:transparent !important; width:100%; max-width:440px; margin:0 auto; min-height:100vh; padding:0 24px 28px !important; display:flex; flex-direction:column; }
-.form-card{ background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; padding:0 !important; max-width:none !important; width:100%; flex:1; display:flex; flex-direction:column; color:var(--lg-text); }
-.sheet-handle{ display:none !important; }
-#loginMainSection,#fastWrap,#forgotWrap{ margin:auto 0; padding:32px 0 8px; }
-.lg-top{ display:flex; align-items:center; justify-content:space-between; height:72px; padding-top:env(safe-area-inset-top,0px); }
-.lg-brand{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; letter-spacing:-.3px; }
-.lg-brand em{ font-style:normal; color:var(--lg-accent); }
-.lg-logo{ width:34px; height:34px; border-radius:9px; display:block; }
-.lang-pill{ display:flex; gap:0; border:1px solid var(--lg-line); border-radius:99px; padding:2px; }
-.lang-pill button{ border:0; background:transparent; color:var(--lg-mute); font:600 12px 'Outfit',sans-serif; padding:5px 11px; border-radius:99px; cursor:pointer; }
-.lang-pill button.on{ background:var(--lg-text); color:#000; }
-.form-head{ margin-bottom:28px !important; }
-.form-head .eyebrow{ display:none !important; }
-.form-head h2{ font-size:34px !important; line-height:1.1; font-weight:700 !important; letter-spacing:-1px !important; color:var(--lg-text) !important; margin:0 0 10px !important; }
-.form-head p{ font-size:16px !important; line-height:1.45; color:var(--lg-mute) !important; margin:0 !important; }
-.field{ margin-bottom:16px !important; }
-.field label{ display:block; font-size:13px !important; font-weight:500 !important; color:var(--lg-mute) !important; margin:0 0 8px !important; letter-spacing:0 !important; text-transform:none !important; }
-.field-shell{ height:52px; background:var(--lg-surface) !important; border:1px solid var(--lg-line) !important; border-radius:12px !important; box-shadow:none !important; padding:0 14px !important; gap:12px; transition:border-color .15s; }
-.field-shell:focus-within{ border-color:var(--lg-text) !important; }
-.field-shell svg{ width:18px; height:18px; color:var(--lg-faint) !important; flex-shrink:0; }
-.field-shell input{ font-size:16px !important; color:var(--lg-text) !important; background:transparent !important; }
-.field-shell input::placeholder{ color:var(--lg-faint) !important; }
-.row-between{ display:flex; justify-content:flex-end; margin:-4px 0 20px !important; }
-.link-btn{ font-size:14px !important; font-weight:500 !important; color:var(--lg-mute) !important; }
-.link-btn:hover{ color:var(--lg-text) !important; }
-.cta-btn{ width:100%; height:52px; border:0; border-radius:12px !important; background:var(--lg-accent) !important; color:var(--lg-on) !important; font:600 16px 'Outfit',sans-serif !important; letter-spacing:0 !important; box-shadow:none !important; animation:none !important; transition:opacity .15s, transform .1s; }
-.cta-btn:active{ transform:scale(.99); opacity:.9; }
-.error-box{ background:transparent !important; border:1px solid #5a2a2a !important; color:#ff9b94 !important; border-radius:12px !important; font-size:14px; }
-.or-line{ display:flex; align-items:center; gap:14px; margin:28px 0 16px; color:var(--lg-faint); font-size:13px; }
-.or-line::before,.or-line::after{ content:''; flex:1; height:1px; background:var(--lg-line); }
-.alt-row{ display:grid !important; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:10px !important; margin:0 !important; }
-.alt-btn{ display:flex !important; flex-direction:column !important; align-items:center; justify-content:center; gap:8px !important; min-height:80px; padding:12px 6px !important; background:transparent !important; border:1px solid var(--lg-line) !important; color:var(--lg-text) !important; border-radius:12px !important; font:500 13px/1.25 'Outfit',sans-serif !important; text-align:center; box-shadow:none !important; transition:background .15s; }
-.alt-btn:hover{ background:var(--lg-surface) !important; }
-#bioBtn[style*="none"]{ display:none !important; }
-.alt-btn:active{ transform:scale(.98); }
-.alt-btn svg{ width:22px !important; height:22px !important; stroke-width:1.75; color:var(--lg-text); }
-.ghost-btn{ display:block; width:auto; margin:32px auto 0 !important; padding:0 !important; background:transparent !important; border:0 !important; color:var(--lg-mute) !important; font:500 13px 'Outfit',sans-serif !important; }
-.ghost-btn:hover{ color:var(--lg-text) !important; }
-.foot-links{ margin:14px 0 0 !important; text-align:center; }
-.foot-links a,.foot-note a{ color:var(--lg-faint) !important; font-size:13px; font-weight:400 !important; text-decoration:none; }
-.foot-links a:hover,.foot-note a:hover{ color:var(--lg-mute) !important; }
-.foot-note{ margin:10px 0 0 !important; text-align:center; font-size:13px !important; line-height:1.5; color:var(--lg-faint) !important; }
-@media (min-width:721px){
-  .form-panel{ min-height:0; margin-top:6vh; margin-bottom:6vh; padding:0 36px 32px !important; background:var(--lg-surface) !important; border:1px solid var(--lg-line); border-radius:20px; }
-  html,body{ background:#000; }
+/* ═══ v2 — Loginpagina: het veld van MHV. Blauw veld, witte lijnen, gele bal. ═══ */
+:root{--lg-bg:#fff;--lg-text:#0B0E1A;--lg-mute:#5C6275;--lg-line:#DDE0EA;--lg-fill:#F4F5F9;--pitch:#1A3BB5}
+html,body{background:var(--lg-bg);color:var(--lg-text)}
+.screen{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(420px,1fr);min-height:100dvh}
+.hx{position:relative;overflow:hidden;background:var(--pitch);color:#fff;padding:clamp(28px,4.5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.hx-pitch{position:absolute;inset:0;width:100%;height:100%}
+.hx-pitch .l{fill:none;stroke:rgba(255,255,255,.42);stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s cubic-bezier(.6,0,.2,1) forwards}
+.hx-pitch .l2{animation-delay:.35s}.hx-pitch .l3{animation-delay:.7s}
+.hx h1,.hx-video{position:relative}
+.hx h1{font-size:clamp(40px,5.2vw,80px);line-height:.98;letter-spacing:-.035em;font-weight:800}
+.hx h1 span{display:block;overflow:hidden;padding-bottom:.08em}
+.hx h1 span>span{animation:rise .9s cubic-bezier(.2,.8,.2,1) .2s both}
+.hx h1 span+span>span{animation-delay:.34s}
+.hx-video{display:block;width:min(100%,400px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0E2270;color:#fff;box-shadow:0 30px 50px -24px rgba(0,0,0,.6);animation:in .8s .9s both;text-decoration:none}
+.hx-video video{width:100%;height:100%;object-fit:cover}
+.hx-video b{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.hx-video b::before{content:'';width:34px;height:34px;border-radius:50%;background:var(--mhv-yellow) linear-gradient(#0B0E1A,#0B0E1A) 55% 50%/11px 13px no-repeat;clip-path:circle()}
+.hx-video b span{background:rgba(5,7,13,.7);padding:5px 10px;border-radius:8px}
+.form-panel{display:flex;flex-direction:column;padding:28px clamp(24px,4vw,56px)}
+.form-card{width:100%;max-width:380px;margin:0 auto;flex:1;display:flex;flex-direction:column}
+.sheet-handle,.brand-panel{display:none}
+.lg-top{display:flex;justify-content:space-between;align-items:center}
+.lg-brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800}
+.lg-brand em{font-style:normal;color:var(--pitch)}
+.lg-logo{width:34px;height:34px;border-radius:9px}
+.lang-pill{display:flex;background:var(--lg-fill);border-radius:99px;padding:3px}
+.lang-pill button{border:0;background:none;color:var(--lg-mute);font:600 12px Outfit,sans-serif;padding:5px 11px;border-radius:99px;cursor:pointer}
+.lang-pill button.on{background:var(--lg-bg);color:var(--lg-text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#loginMainSection,#fastWrap,#forgotWrap{margin:auto 0;padding:32px 0 8px;animation:in .5s .15s both}
+.hx-me{display:none;align-items:center;gap:12px;margin-bottom:22px}
+.hx-me.on{display:flex}
+.hx-av{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 3px var(--lg-bg),0 0 0 6px var(--mhv-yellow);margin-left:6px;animation:popIn .7s .4s both}
+.hx-av img,.hx-av i{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--pitch);color:#fff;font:800 22px Outfit,sans-serif}
+.hx-me strong{display:block;font-size:17px}
+.hx-me button{border:0;background:none;padding:0;font:500 13px Outfit,sans-serif;color:var(--lg-mute);text-decoration:underline;cursor:pointer}
+.form-head{margin-bottom:24px}.form-head .eyebrow{display:none}
+.form-head h2{font-size:32px;letter-spacing:-.03em;color:var(--lg-text)}
+.form-head p{font-size:15px;color:var(--lg-mute);margin-top:6px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.field-shell{display:flex;align-items:center;gap:10px;height:54px;padding:0 16px;border:2px solid transparent;border-radius:14px;background:var(--lg-fill);transition:.2s}
+.field-shell:focus-within{background:var(--lg-bg);border-color:var(--pitch);box-shadow:0 0 0 4px rgba(26,59,181,.12)}
+.field-shell svg{color:#8A90A6;flex:none}
+.field-shell input{flex:1;min-width:0;border:0;outline:0;background:none;font:500 16px Outfit,sans-serif;color:var(--lg-text)}
+.row-between{display:flex;justify-content:flex-end;margin-bottom:18px}
+.link-btn{border:0;background:none;font:600 14px Outfit,sans-serif;color:var(--pitch);cursor:pointer}
+.cta-btn{width:100%;height:54px;border:0;border-radius:14px;background:var(--mhv-yellow);color:#0B0E1A;font:700 16px Outfit,sans-serif;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.cta-btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(160,125,0,.8)}
+.cta-btn:active{transform:scale(.98)}
+html[data-skin="clean"] .cta-btn{background:#0B0E1A;color:#fff}
+.error-box{display:none;margin-bottom:16px;padding:12px 14px;border-radius:12px;background:#FDECEA;color:#A8261B;font-size:14px;font-weight:600;animation:shake .4s}
+.or-line{display:flex;align-items:center;gap:12px;margin:24px 0 14px;font-size:13px;color:var(--lg-mute)}
+.or-line::before,.or-line::after{content:'';flex:1;height:1px;background:var(--lg-line)}
+.alt-row{display:flex;gap:8px}
+.alt-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:72px;padding:10px 6px;border:1px solid var(--lg-line);border-radius:14px;background:var(--lg-bg);color:var(--lg-text);font:600 12.5px Outfit,sans-serif;cursor:pointer;transition:.2s}
+.alt-btn:hover{border-color:var(--pitch);color:var(--pitch);transform:translateY(-2px)}
+#bioBtn[style*="none"]{display:none}
+.ghost-btn{display:block;margin:20px auto 0;border:0;background:none;font:600 14px Outfit,sans-serif;color:var(--lg-mute);cursor:pointer}
+.foot-links{margin-top:18px;text-align:center}
+.foot-links a,.foot-note,.foot-note a{font-size:12.5px;color:var(--lg-mute)}
+.foot-note{margin-top:8px;text-align:center}
+.fast-code-in{letter-spacing:.2em;text-transform:uppercase}
+@media(max-width:820px){
+ html,body{background:var(--lg-bg)}
+ .screen{display:block}
+ .hx{height:264px;padding:max(24px,env(safe-area-inset-top)) 24px 48px;justify-content:center}
+ .hx h1{font-size:40px}
+ .hx-video{position:absolute;right:16px;bottom:40px;width:118px;border-radius:10px}
+ .hx-video b{left:6px;bottom:6px}.hx-video b span{display:none}.hx-video b::before{width:24px;height:24px;background-size:8px 10px}
+ .form-panel{position:relative;margin-top:-24px;background:var(--lg-bg);border-radius:24px 24px 0 0;padding:20px 24px max(24px,env(safe-area-inset-bottom));animation:sheetUp .7s cubic-bezier(.2,.9,.2,1) both}
+ .form-card{display:block;max-width:440px}
+ #loginMainSection,#fastWrap,#forgotWrap{padding-top:24px}
 }
+.form-panel{background:var(--lg-bg)}
+.form-card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;animation:none}
+.hx-video b::before{background:var(--mhv-yellow);clip-path:none}
+.hx-video b i{position:absolute;left:13px;top:10px;border-left:11px solid #0B0E1A;border-block:7px solid transparent}
+@media(max-width:820px){
+ .form-panel{padding:20px 24px 28px!important}
+ .form-card{padding:0;border:0;box-shadow:none;animation:none}
+ .hx h1{font-size:clamp(30px,9.5vw,40px)}
+ .hx{justify-content:flex-start;padding-top:max(36px,env(safe-area-inset-top))}
+ .hx-video{position:absolute;left:24px;right:auto;bottom:40px;width:auto;height:36px;aspect-ratio:auto;overflow:visible;background:none;box-shadow:none}
+ .hx-video video{display:none}
+ .hx-video b{position:static;height:36px}
+ .hx-video b::before{width:36px;height:36px}
+ .hx-video b i{left:14px;top:11px}
+ .hx-video b span{display:block;background:rgba(5,7,13,.55)}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes rise{from{transform:translateY(110%)}}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* ═══ v2.1 ═══ */
+@media(prefers-color-scheme:dark){
+ :root{--lg-bg:#0B0E17;--lg-text:#F3F4F8;--lg-mute:#9CA3B8;--lg-line:#262B3B;--lg-fill:#161A27;--pitch:#10236F}
+ .lg-brand em,.link-btn{color:#8FA6FF}
+ .lang-pill button.on{background:#2B3145}
+ .field-shell:focus-within{border-color:#8FA6FF}
+ .alt-btn:hover{border-color:#8FA6FF;color:#8FA6FF}
+ .error-box{background:#2A1518;color:#FFA39B}
+ html[data-skin="clean"] .cta-btn{background:#fff;color:#000}
+}
+.hx{justify-content:flex-start;gap:clamp(16px,3vh,32px)}
+.hx-pitch .l{stroke-width:2;stroke:rgba(255,255,255,.34)}
+.hx-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;container-type:size}
+.hx-video{width:min(100cqw,177.7cqh,720px);height:auto;aspect-ratio:16/9;opacity:0;transform:scale(.94);animation:none;cursor:pointer;transition:opacity .9s,transform .9s cubic-bezier(.2,.8,.2,1)}
+.hx-video.on{opacity:1;transform:none}
+.hx-video:hover{transform:none}
+.hx-pitch .net{animation:draw 1.6s .7s forwards,goal 7s 7s infinite}
+@keyframes goal{0%,73%,85%,100%{stroke:rgba(255,255,255,.34)}76%{stroke:#fff}}
+@media(min-width:821px){.screen{height:100dvh}.hx{min-height:0;padding:clamp(24px,5vh,56px) clamp(24px,4vw,64px)}.hx h1{font-size:clamp(36px,min(5vw,9vh),76px)}.form-panel{min-height:0;overflow-y:auto;padding-block:clamp(16px,3vh,28px)}}
+@media(min-width:821px) and (max-height:820px){.alt-btn{flex-direction:row;min-height:46px}.field{margin-bottom:8px}.field-shell,.cta-btn{height:48px}.form-head{margin-bottom:14px}.or-line{margin:14px 0 10px}#loginMainSection{padding-top:16px}}
+@media(max-width:820px){
+ .hx{height:auto;padding:max(24px,env(safe-area-inset-top)) 20px 44px;gap:18px}
+ .hx-stage{flex:none;container-type:normal}
+ .hx-video{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:16/9;background:#0E2270;border-radius:12px;box-shadow:0 20px 34px -18px #000}
+ .hx-video video{display:block}
+}
+.form-panel{justify-content:flex-start;align-items:stretch}
+.known #loginMainSection .form-head{display:none}
+@media(min-width:821px) and (max-height:820px){.hx-me.on{gap:8px;margin-bottom:8px}.hx-av{width:60px;height:60px}.ghost-btn{margin-top:10px}.foot-links{margin-top:8px}.foot-note{margin-top:4px}}
+/* allereerste bezoek */
+#welcome{display:none;margin:auto 0;padding:28px 0}
+.first #welcome{display:block}.first #loginMainSection{display:none}
+#welcome h2{font-size:36px;letter-spacing:-.035em;line-height:1.05;margin-bottom:20px;animation:in .6s both}
+#welcome ul{list-style:none;margin-bottom:28px}
+#welcome li{padding:14px 0;border-bottom:1px solid var(--lg-line);color:var(--lg-mute);animation:in .6s .15s both}
+#welcome li:nth-child(2){animation-delay:.25s}#welcome li:nth-child(3){animation-delay:.35s}
+#welcome li b{display:block;color:var(--lg-text);font-size:16px}
+/* terugkerend: profielfoto groot in beeld */
+.hx-me.on{flex-direction:column;text-align:center;gap:14px;margin-bottom:18px}
+.hx-av{width:84px;height:84px;margin:0}
+.known .form-head{text-align:center}.known .form-head p{display:none}
+
+/* ═══ v2.2 — geen gloed, rustige beweging ═══ */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+.cta-btn,.cta-btn:hover,.cta-btn:active,.field-shell:focus-within,.hx-video,.lang-pill button.on{box-shadow:none!important;animation-name:none}
+.cta-btn:hover{transform:none;filter:brightness(1.05);animation:none}
+.alt-btn:hover{transform:none}
+.cta-btn,.alt-btn,.field-shell{transition:all .25s var(--ease)!important}
+#loginMainSection,#fastWrap,#forgotWrap,.hx h1 span>span{animation-timing-function:var(--ease)}
+@media(prefers-color-scheme:dark){
+ :root{--lg-bg:#0C0D12;--lg-text:#ECEDF2;--lg-mute:#969AAB;--lg-line:#23252F;--lg-fill:#15171E;--pitch:#0F1F5C}
+ html,body{background:var(--lg-bg)}
+ .alt-btn{background:var(--lg-fill);border-color:transparent}
+ .hx-pitch .l{stroke:rgba(255,255,255,.22)}
+}
+/* eerste bezoek */
+#welcome{text-align:left;width:100%}
+#welcome .kicker{font-size:14px;font-weight:600;color:var(--lg-mute);margin-bottom:8px}
+#welcome h2{font-size:32px;margin-bottom:24px}
+#welcome ul{margin-bottom:28px}
+#welcome li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;border:0;padding:9px 0;font-size:14px;line-height:1.4}
+#welcome li svg{width:44px;height:44px;padding:11px;border-radius:12px;background:var(--lg-fill);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--pitch)}
+@media(prefers-color-scheme:dark){#welcome li svg{color:var(--mhv-yellow)}}
+.cta-btn svg{width:18px;height:18px;vertical-align:-3px;margin-left:8px;fill:none;stroke:currentColor;stroke-width:2.2}
+/* ═══ v2.3 ═══ */
+/* laptop: kleinere video linksonder in het veld */
+@media(min-width:821px){.hx-stage{place-items:end start}.hx-video{width:min(100cqw,177.7cqh,440px)}}
+/* telefoon/tablet: video over de volle breedte, het paneel valt er met ronde hoeken overheen */
+@media(max-width:820px){
+ .hx{--vh:max(56.25vw,200px);--top:env(safe-area-inset-top,0px);height:calc(var(--top) + var(--vh) + 28px);padding:var(--top) 24px 28px;justify-content:center;transition:background-color .6s}
+ .hx-pitch{transition:opacity .6s}.hx.playing .hx-pitch,.hx.playing h1{opacity:0}
+ .hx h1{transition:opacity .6s}
+ .hx-video{position:absolute;inset:auto;left:0;top:var(--top);z-index:2;width:100%;height:var(--vh);border-radius:0;background:none;visibility:visible;transform:none}
+ .hx-stage{position:static}
+ .hx-video video{object-fit:contain}
+ .hx-video::after{content:none}
+ .form-panel{margin-top:-28px;border-radius:28px 28px 0 0;z-index:3}
+}
+/* profiel */
+.hx-me.on{flex-direction:row;justify-content:space-between;text-align:left;margin-bottom:18px}
+.hx-pill{display:flex;align-items:center;gap:10px;padding:5px 18px 5px 5px;border-radius:99px;background:#0B1540;color:#fff;font-weight:700;font-size:15px;animation:in .5s var(--ease) both}
+.hx-av,.hx-me.on .hx-av{width:40px;height:40px;margin:0;box-shadow:0 0 0 2px var(--mhv-yellow);animation:none}
+.hx-av::after{content:none}
+.hx-av img,.hx-av i{font-size:16px}
+.known .form-head,.known #loginMainSection .form-head{display:block;text-align:left}.known .form-head p{display:block}
+.keep{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px;font-size:14px;font-weight:600;cursor:pointer}
+.keep input{appearance:none;width:46px;height:27px;border-radius:99px;background:var(--lg-line);position:relative;cursor:pointer;transition:background .25s}
+.keep input::after{content:'';position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}
+.keep input:checked{background:#2E9E5B}.keep input:checked::after{transform:translateX(19px)}
+.row-between{justify-content:center;margin:14px 0 0}
+/* toegang geweigerd */
+#denied{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:32px;background:var(--lg-bg);color:var(--lg-text)}
+#denied.show{display:flex;animation:in .35s var(--ease)}
+#denied svg{width:min(50vw,180px);height:auto}
+#denied{background:#0C0D12;color:#ECEDF2;--lg-mute:#969AAB}
+#denied h2{font-size:28px;letter-spacing:-.03em;animation:in .5s .9s var(--ease) both}
+#denied p{max-width:320px;color:var(--lg-mute);line-height:1.5;animation:in .5s 1s var(--ease) both}
+#denied .cta-btn{max-width:320px;margin-top:16px;animation:in .5s 1.1s var(--ease) both}
+
+/* overgang inloggen → app (gelijk in index.html en app.html) */
+#authLoader,#loader{background:var(--ld-bg)}
+#loader{transition:transform .6s cubic-bezier(.76,0,.24,1)}
+#loader.out{transform:translateY(-100%);pointer-events:none}
+.ld-mark{animation:none;box-shadow:none}
+.ld-bar{width:96px;height:2px;opacity:1;animation:none}
+.ld-bar span{width:100%;background:var(--mhv-yellow,#F5C800);transform-origin:left;animation:fill 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(.92)}}
+
+/* ═══ laden en geweigerd (eigen animaties) ═══ */
+#authLoader,#loader{background:#0C0D12!important;--ld-sub:rgba(255,255,255,.6)}
+.ld-art svg{width:min(60vw,240px);height:auto;display:block}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="icons.js"></script>
+<script src="loader.js"></script>
 </head>
 <body>
 
@@ -445,61 +607,43 @@ html,body{ background:var(--lg-bg); color:var(--lg-text); }
     <button onclick="closeScan()">Annuleren</button>
   </div>
 </div>
+<div id="denied" role="alertdialog" aria-labelledby="dnT" aria-describedby="dnR">
+  <svg xmlns="http://www.w3.org/2000/svg" id="dnArt" width="100%" viewBox="0 0 512 512" role="img"><title>Geweigerd</title>
+<rect width="512" height="512" rx="100" fill="#1A3BB5"><animate attributeName="fill" values="#1A3BB5;#1A3BB5;#0C0D12;#0C0D12" keyTimes="0;0.15;0.6;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="rx" values="100;100;0;0" keyTimes="0;0.15;0.6;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.3;0.7;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></rect>
+<rect x="110" y="160" width="230" height="230" rx="32" fill="none" stroke="#F5C800" stroke-width="24" stroke-linecap="round" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" values="0;0;1;1" keyTimes="0;0.04;0.42;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.37;0.42;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></rect>
+<path d="M340 215C395 215 410 238 410 275S395 335 340 335" fill="none" stroke="#F5C800" stroke-width="24" stroke-linecap="round" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" values="0;0;1;1" keyTimes="0;0;0.22;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.16999999999999998;0.22;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></path>
+<circle cx="340" cy="195" r="72" fill="#1A3BB5" stroke="#F5C800" stroke-width="20"><animate attributeName="cx" values="340;340;256;256" keyTimes="0;0.22;0.66;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="cy" values="195;195;256;256" keyTimes="0;0.22;0.66;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="r" values="72;72;134;134" keyTimes="0;0.22;0.66;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="stroke-width" values="20;20;13;13" keyTimes="0;0.22;0.66;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="stroke" values="#F5C800;#F5C800;#E0453A;#E0453A" keyTimes="0;0.22;0.66;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="fill" values="#1A3BB5;#1A3BB5;#0C0D12;#0C0D12" keyTimes="0;0.22;0.66;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="fill-opacity" values="1;1;0;0" keyTimes="0;0.45;0.7;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></circle>
+<g stroke="#F5C800" stroke-width="10" stroke-linecap="round"><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.08;0.24;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><path d="M340 133v15M340 242v15M278 195h15M387 195h15"/></g>
+<g transform="translate(340 195)"><animateTransform attributeName="transform" type="translate" values="340 195;340 195;256 256;256 256" keyTimes="0;0.22;0.66;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/>
+<line x1="0" y1="0" x2="0" y2="-31" stroke="#ffffff" stroke-width="11" stroke-linecap="round"><animate attributeName="x1" values="0;0;-44;-44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="y1" values="0;0;-44;-44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="x2" values="0;0;44;44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="y2" values="-31;-31;44;44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="stroke" values="#ffffff;#ffffff;#E0453A;#E0453A" keyTimes="0;0.5;0.7;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="stroke-width" values="11;11;13;13" keyTimes="0;0.54;0.8;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></line>
+<line x1="0" y1="0" x2="26" y2="0" stroke="#ffffff" stroke-width="11" stroke-linecap="round"><animate attributeName="x1" values="0;0;44;44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="y1" values="0;0;-44;-44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="x2" values="26;26;-44;-44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="y2" values="0;0;44;44" keyTimes="0;0.54;0.86;1" calcMode="spline" keySplines="0 0 1 1;.3 0 .2 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="stroke" values="#ffffff;#ffffff;#E0453A;#E0453A" keyTimes="0;0.5;0.7;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/><animate attributeName="stroke-width" values="11;11;13;13" keyTimes="0;0.54;0.8;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></line>
+<circle r="16" fill="#1A3BB5"><animate attributeName="r" values="16;16;0;0" keyTimes="0;0.4;0.56;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></circle><circle r="8" fill="#ffffff"><animate attributeName="r" values="8;8;0;0" keyTimes="0;0.45;0.6;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .25 1;0 0 1 1" dur="1.3s" begin="indefinite" fill="freeze"/></circle></g>
+</svg>
+  <h2 id="dnT">Toegang geweigerd</h2><p id="dnR"></p>
+  <button type="button" class="cta-btn" id="dnB" onclick="this.parentNode.classList.remove('show')">Probeer opnieuw</button>
+</div>
 <div id="authLoader">
-  <svg class="ld-mark" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MHVwork">
-    <rect width="512" height="512" rx="100" fill="#1A3BB5"/>
-    <rect x="110" y="160" width="230" height="230" rx="32" fill="#1A3BB5" stroke="#F5C800" stroke-width="24"/>
-    <path d="M340 215 C395 215 410 238 410 275 C410 312 395 335 340 335" fill="none" stroke="#F5C800" stroke-width="24" stroke-linecap="round"/>
-    <circle cx="340" cy="195" r="72" fill="#1A3BB5" stroke="#F5C800" stroke-width="20"/>
-    <line x1="340" y1="133" x2="340" y2="148" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-    <line x1="340" y1="242" x2="340" y2="257" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-    <line x1="278" y1="195" x2="293" y2="195" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-    <line x1="387" y1="195" x2="402" y2="195" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-    <line x1="340" y1="195" x2="340" y2="164" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
-    <line x1="340" y1="195" x2="366" y2="195" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
-    <circle cx="340" cy="195" r="16" fill="#1A3BB5"/>
-    <circle cx="340" cy="195" r="8" fill="#ffffff"/>
-  </svg>
-  <div class="ld-word">MHV<em>work</em></div>
-  <div class="ld-bar"><span></span></div>
+  <div class="ld-art"></div>
   <div class="ld-caption" id="authLoaderText">Inloggen</div>
 </div>
 
 <div class="screen">
 
-  <!-- Hero / brand panel -->
-  <div class="brand-panel">
-    <div class="brand-top">
-      <svg class="brand-logo" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MHVwork logo">
-        <rect width="512" height="512" rx="100" fill="#1A3BB5"/>
-        <rect x="110" y="160" width="230" height="230" rx="32" fill="#1A3BB5" stroke="#F5C800" stroke-width="24"/>
-        <path d="M340 215 C395 215 410 238 410 275 C410 312 395 335 340 335" fill="none" stroke="#F5C800" stroke-width="24" stroke-linecap="round"/>
-        <circle cx="340" cy="195" r="72" fill="#1A3BB5" stroke="#F5C800" stroke-width="20"/>
-        <line x1="340" y1="133" x2="340" y2="148" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-        <line x1="340" y1="242" x2="340" y2="257" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-        <line x1="278" y1="195" x2="293" y2="195" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-        <line x1="387" y1="195" x2="402" y2="195" stroke="#F5C800" stroke-width="10" stroke-linecap="round"/>
-        <line x1="340" y1="195" x2="340" y2="164" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
-        <line x1="340" y1="195" x2="366" y2="195" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
-        <circle cx="340" cy="195" r="16" fill="#1A3BB5"/>
-        <circle cx="340" cy="195" r="8" fill="#ffffff"/>
-      </svg>
-      <div class="brand-wordmark">MHV<em>work</em></div>
-    </div>
-
-    <div class="brand-mid">
-      <h1>Rooster &amp; bar,<br><em>eindelijk</em> op orde.</h1>
-      <p>Eén gratis app voor diensten, ruilen, chat en uitbetalingen — gebouwd vóór en dóór de barhulp van MHV 1931.</p>
-
-      <ul class="feature-list">
-        <li><span class="feature-dot"><svg viewBox="0 0 24 24" fill="none" stroke="#F5C800" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Live rooster &amp; automatische herinneringen</li>
-        <li><span class="feature-dot"><svg viewBox="0 0 24 24" fill="none" stroke="#F5C800" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Diensten ruilen in één tik</li>
-        <li><span class="feature-dot"><svg viewBox="0 0 24 24" fill="none" stroke="#F5C800" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Groepschat &amp; aankondigingen</li>
-      </ul>
-    </div>
-
-    <div class="brand-bottom">© MHV 1931 — geen abonnement, geen WhatsApp-chaos.</div>
-  </div>
+  <section class="hx">
+    <svg class="hx-pitch" viewBox="0 0 600 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path class="l" pathLength="1" d="M30 -10V760H570V-10"/>
+      <path class="l l2" pathLength="1" d="M30 311H570M30 535H570"/>
+      <path class="l l3" pathLength="1" d="M138 760A144 144 0 0 1 282 616H318A144 144 0 0 1 462 760"/>
+      <path d="M89 760A193 193 0 0 1 282 567H318A193 193 0 0 1 511 760" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-dasharray="12 16"/>
+      <path class="l net" pathLength="1" d="M282 760v14h36v-14"/>
+      <circle cx="300" cy="696" r="3" fill="#fff" fill-opacity=".6"/>
+      <g><animate attributeName="opacity" dur="7s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.06;.82;.9;1"/><circle r="4" fill="#F5C800" fill-opacity="0.2"><animateMotion begin="0.1s" dur="7s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0;.4;.4;.8;.8;1;1" keyTimes="0;.12;.3;.42;.56;.68;.75;1" keySplines="0 0 1 1;.2 .6 .3 1;0 0 1 1;.2 .6 .3 1;0 0 1 1;.4 0 .8 .8;0 0 1 1" path="M110 430L450 540L250 660L300 768"/></circle><circle r="6" fill="#F5C800" fill-opacity="0.4"><animateMotion begin="0.05s" dur="7s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0;.4;.4;.8;.8;1;1" keyTimes="0;.12;.3;.42;.56;.68;.75;1" keySplines="0 0 1 1;.2 .6 .3 1;0 0 1 1;.2 .6 .3 1;0 0 1 1;.4 0 .8 .8;0 0 1 1" path="M110 430L450 540L250 660L300 768"/></circle><circle r="8" fill="#F5C800" fill-opacity="1"><animateMotion begin="0s" dur="7s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0;.4;.4;.8;.8;1;1" keyTimes="0;.12;.3;.42;.56;.68;.75;1" keySplines="0 0 1 1;.2 .6 .3 1;0 0 1 1;.2 .6 .3 1;0 0 1 1;.4 0 .8 .8;0 0 1 1" path="M110 430L450 540L250 660L300 768"/></circle></g>
+    </svg>
+    <h1><span><span>Rooster en bar,</span></span><span><span>strak geregeld.</span></span></h1>
+    <div class="hx-stage"><div class="hx-video" id="hxBox">
+      <video id="hxVideo" muted loop playsinline preload="none" data-src="promo%20met%20muziek.mp4" aria-label="Promovideo, tik voor geluid"></video>
+    </div></div>
+  </section>
 
   <!-- Form panel / mobile bottom sheet -->
   <div class="form-panel">
@@ -524,7 +668,15 @@ html,body{ background:var(--lg-bg); color:var(--lg-text); }
         <div class="lang-pill" role="group" aria-label="Taal"><button type="button" id="lgNl" onclick="MHVI18N.set('nl');lgSync()">NL</button><button type="button" id="lgEn" onclick="MHVI18N.set('en');lgSync()">EN</button></div>
       </header>
 
+      <div id="welcome">
+        <p class="kicker">Welkom bij MHVwork</p>
+        <h2>Minder appen,<br>meer hockey.</h2>
+        <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span><b>Rooster</b>Zie meteen wanneer je achter de bar staat.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg><span><b>Ruilen</b>Kun je niet? Bied je dienst aan.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6"/></svg><span><b>Uitbetalen</b>Volg wat er nog openstaat.</span></li></ul>
+        <button type="button" class="cta-btn" onclick="hxStart()"><span>Inloggen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <p class="foot-note">Geen account? Vraag je beheerder om een uitnodigingslink.</p>
+      </div>
       <div id="loginMainSection">
+        <div class="hx-me" id="hxMe"><span class="hx-pill"><span class="hx-av" id="hxAv"></span><span id="hxName"></span></span><button type="button" onclick="hxForget()">Niet jij?</button></div>
         <div class="form-head">
           <h2>Inloggen</h2>
           <p>Rooster, ruilen, chat en uitbetalingen op één plek.</p>
@@ -547,14 +699,15 @@ html,body{ background:var(--lg-bg); color:var(--lg-text); }
             <input type="password" id="passIn" placeholder="••••••••" autocomplete="current-password">
           </div>
         </div>
-
-        <div class="row-between">
-          <button onclick="openForgot()" class="link-btn">Wachtwoord vergeten?</button>
-        </div>
+        <label class="keep">Ingelogd blijven<input type="checkbox" id="keepIn" checked></label>
 
         <button class="cta-btn" id="loginBtn" onclick="doLogin()">
           <span id="loginBtnLabel">Inloggen</span>
         </button>
+
+        <div class="row-between">
+          <button onclick="openForgot()" class="link-btn">Wachtwoord vergeten?</button>
+        </div>
 
         <div class="or-line"><span>of snel inloggen</span></div>
         <div class="alt-row">
@@ -578,8 +731,8 @@ html,body{ background:var(--lg-bg); color:var(--lg-text); }
         <div class="foot-links">
           <a href="voorwaarden.html" target="_blank">Gebruiksvoorwaarden &amp; privacy</a>
         </div>
+        <p class="foot-note">© 2026 companywork</p>
         <p class="foot-note">Geen account? Vraag je beheerder om een uitnodigingslink.</p>
-        <p class="foot-note"><a href="promo%20met%20muziek.mp4" target="_blank" rel="noopener">Bekijk de promovideo</a></p>
       </div>
 
       <!-- Snel inloggen (verborgen tot je op de knop tikt) -->
@@ -645,6 +798,7 @@ window.addEventListener('DOMContentLoaded', () => {
     err.textContent = 'Dit account is tijdelijk geschorst. Neem contact op met de beheerder.';
     err.style.display = 'block';
     history.replaceState({}, '', window.location.pathname);
+    showDenied(err.textContent); err.style.display='none';
   }
   const note = {
     'qr=revoked':     'Je QR-sessie is niet meer geldig (de QR is vernieuwd of ingetrokken). Log in met e-mail en wachtwoord en pak je nieuwe QR in je profiel.',
@@ -652,16 +806,18 @@ window.addEventListener('DOMContentLoaded', () => {
     'fast=invalid':   'Je snelcode-toegang is niet meer geldig. Log in met e-mail en wachtwoord en stel een nieuwe code in.'
   };
   for (const k in note) { const [a,b]=k.split('='); if (params.get(a)===b) {
-    const err = document.getElementById('errBox'); err.textContent = note[k]; err.style.display = 'block';
+    const err = document.getElementById('errBox'); if (k!=='fast=timeout') showDenied(note[k]); else { err.textContent = note[k]; err.style.display = 'block'; }
     history.replaceState({}, '', window.location.pathname); break; } }
 });
 
 function showAuthLoader(text){
   document.getElementById('authLoaderText').textContent = text;
   document.getElementById('authLoader').classList.add('show');
+  MHVLoad.start(document.querySelector('#authLoader .ld-art'), .55);
 }
 function hideAuthLoader(){
   document.getElementById('authLoader').classList.remove('show');
+  MHVLoad.stop();
 }
 
 async function doLogin() {
@@ -673,6 +829,7 @@ async function doLogin() {
   if (!email || !pass) { showErr('Vul beide velden in.'); return; }
   btn.disabled = true;
   showAuthLoader('Inloggen');
+  window._tried = true;
   try {
     await window._login(email, pass);
     // overlay blijft staan tot onAuthStateChanged doorstuurt naar app.html
@@ -682,17 +839,25 @@ async function doLogin() {
       msg = 'Onbekend e-mailadres of verkeerd wachtwoord.';
     if (e.code?.includes('too-many-requests'))
       msg = 'Te veel pogingen. Probeer later opnieuw.';
+    if (e.code?.includes('network-request-failed')) msg = 'Geen internetverbinding.';
+    if (e.code?.includes('user-disabled')) msg = 'Dit account is uitgeschakeld. Neem contact op met de beheerder.';
     hideAuthLoader();
-    showErr(msg);
+    showDenied(msg);
     btn.disabled = false;
   }
+}
+function showDenied(r){
+  document.getElementById('dnR').textContent=r;
+  document.getElementById('denied').classList.add('show');
+  document.querySelectorAll('#dnArt animate, #dnArt animateTransform').forEach(a=>a.beginElement());
+  document.getElementById('dnB').focus();
 }
 function showErr(msg) {
   const e = document.getElementById('errBox');
   e.style.display = 'none'; void e.offsetWidth;
   e.textContent = msg; e.style.display = 'block';
 }
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (document.getElementById('fastWrap').style.display==='block') doFast(); else doLogin(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' || document.getElementById('denied').classList.contains('show')) return; if (document.getElementById('fastWrap').style.display==='block') doFast(); else doLogin(); });
 
 
 function openFast(){
@@ -727,7 +892,7 @@ async function doFast(){
   document.getElementById('fastErr').style.display='none';
   btn.disabled=true; showAuthLoader('Code controleren');
   try{ await window._fastLogin(code); }
-  catch(e){ hideAuthLoader(); fastShowErr(authErrText(e)); btn.disabled=false; }
+  catch(e){ hideAuthLoader(); showDenied(authErrText(e)); btn.disabled=false; }
 }
 // QR-login: de QR bevat index.html#q=<geheim>. Het geheim staat in het fragment (#) en wordt dus nooit
 // naar een server gestuurd; we wissen het meteen uit de adresbalk en de geschiedenis.
@@ -889,6 +1054,50 @@ if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").cat
 </script>
 <script>
 function lgSync(){ var l=(window.MHVI18N&&MHVI18N.lang)||'nl'; var a=document.getElementById('lgNl'),b=document.getElementById('lgEn'); if(a)a.className=l==='nl'?'on':''; if(b)b.className=l==='en'?'on':''; }
+function hxStart(){ document.querySelector('.screen').classList.remove('first'); }
+function hxHead(t,d){ const h=document.querySelector('#loginMainSection .form-head'); h.querySelector('h2').textContent=t; h.querySelector('p').textContent=d; }
+function hxForget(){
+  hxHead('Inloggen','Rooster, ruilen, chat en uitbetalingen op één plek.');
+  document.querySelector('.screen').classList.remove('known');
+  try{ localStorage.removeItem('mhv_last'); }catch(e){}
+  document.getElementById('hxMe').classList.remove('on');
+  document.getElementById('emailIn').value='';
+}
+(function(){
+  try{
+    const u=JSON.parse(localStorage.getItem('mhv_last')||'null');
+    if(u&&u.name){
+      const el=document.createElement(u.photo?'img':'i');
+      if(u.photo){ el.src=u.photo; el.alt=''; } else el.textContent=u.name.charAt(0).toUpperCase();
+      document.getElementById('hxAv').appendChild(el);
+      document.getElementById('hxName').textContent=u.name;
+      document.getElementById('emailIn').value=u.email;
+      document.getElementById('hxMe').classList.add('on');
+      document.querySelector('.screen').classList.add('known');
+      document.getElementById('hxName').textContent=u.name.split(' ')[0];
+      hxHead('Welkom terug','Log in om je rooster te zien.');
+    } else if(!location.search){
+      document.querySelector('.screen').classList.add('first');
+    }
+  }catch(e){}
+  const v=document.getElementById('hxVideo'), box=document.getElementById('hxBox');
+  const hx=document.querySelector('.hx'), small=matchMedia('(max-width:820px)');
+  const close=()=>{ box.classList.remove('on'); hx.classList.remove('playing'); hx.style.backgroundColor=''; v.pause(); };
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ document.querySelector('.hx-pitch').pauseAnimations(); }
+  else setTimeout(()=>{
+    // zonder internet of met databesparing blijft alleen het veld staan
+    if(!navigator.onLine||(navigator.connection&&navigator.connection.saveData)) return;
+    v.onplaying=()=>{ box.classList.add('on'); hx.classList.add('playing'); };
+    v.onerror=close; v.onended=close;
+    v.src=v.dataset.src; v.play().catch(()=>{});
+  },3000);
+  // de rand boven en onder de video krijgt dezelfde kleur als het videobeeld
+  const c=document.createElement('canvas').getContext('2d'); c.canvas.width=c.canvas.height=1;
+  v.ontimeupdate=()=>{ if(!small.matches){ hx.style.backgroundColor=''; return; }
+    try{ c.drawImage(v,4,4,4,4,0,0,1,1); const p=c.getImageData(0,0,1,1).data; hx.style.backgroundColor=`rgb(${p[0]},${p[1]},${p[2]})`; }catch(e){} };
+  box.onclick=()=>{ v.muted=!v.muted; v.play(); };
+  addEventListener('offline',close);
+})();
 lgSync(); window.addEventListener('mhv:lang',lgSync);
 </script>
 </body>
