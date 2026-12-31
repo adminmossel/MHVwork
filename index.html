@@ -641,7 +641,7 @@ html[data-skin="clean"] .cta-btn{background:#0B0E1A;color:#fff}
     </svg>
     <h1><span><span>Rooster en bar,</span></span><span><span>strak geregeld.</span></span></h1>
     <div class="hx-stage"><div class="hx-video" id="hxBox">
-      <video id="hxVideo" muted loop playsinline preload="none" data-src="promo%20met%20muziek.mp4" aria-label="Promovideo, tik voor geluid"></video>
+      <video id="hxVideo" muted loop playsinline preload="none" data-src="MHVwork_promo_v3_NL.mp4" aria-label="Promovideo, tik voor geluid"></video>
     </div></div>
   </section>
 
@@ -1089,7 +1089,7 @@ function hxForget(){
     if(!navigator.onLine||(navigator.connection&&navigator.connection.saveData)) return;
     v.onplaying=()=>{ box.classList.add('on'); hx.classList.add('playing'); };
     v.onerror=close; v.onended=close;
-    v.src=v.dataset.src; v.play().catch(()=>{});
+    v.dataset.started='1'; v.src=v.dataset.src; v.play().catch(()=>{});
   },3000);
   // de rand boven en onder de video krijgt dezelfde kleur als het videobeeld
   const c=document.createElement('canvas').getContext('2d'); c.canvas.width=c.canvas.height=1;
@@ -1098,7 +1098,17 @@ function hxForget(){
   box.onclick=()=>{ v.muted=!v.muted; v.play(); };
   addEventListener('offline',close);
 })();
-lgSync(); window.addEventListener('mhv:lang',lgSync);
+function hxVideoLang(){
+  const v=document.getElementById('hxVideo'); if(!v) return;
+  const src=(window.MHVI18N&&MHVI18N.lang)==='en'?'MHVwork_promo_v3_EN.mp4':'MHVwork_promo_v3_NL.mp4';
+  v.dataset.src=src;
+  if(v.getAttribute('src')===src) return;
+  const started=v.dataset.started==='1';
+  const wasMuted=v.muted;
+  v.pause(); v.src=src; v.load(); v.muted=wasMuted;
+  if(started) v.play().catch(()=>{});
+}
+lgSync(); window.addEventListener('mhv:lang',function(){lgSync();hxVideoLang();});
 </script>
 </body>
 </html>
