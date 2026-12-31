@@ -180,3 +180,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { start(); });
   else start();
 })();
+
+/* Kerst en oud & nieuw (6 dec t/m 2 jan): pictogram met kerstmuts */
+(function () {
+  var n = new Date(), m = n.getMonth() + 1, d = n.getDate();
+  if (!((m === 12 && d >= 6) || (m === 1 && d <= 2))) return;
+  function muts() {
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function (l) { l.type = 'image/png'; l.href = 'icon-feest.png'; });
+    document.querySelectorAll('img[src="icon.svg"]').forEach(function (i) { i.src = 'icon-feest.png'; });
+  }
+  muts();
+  document.addEventListener('DOMContentLoaded', muts);
+})();
