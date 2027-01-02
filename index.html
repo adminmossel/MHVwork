@@ -402,6 +402,8 @@ html,body{background:var(--lg-bg);color:var(--lg-text)}
 .hx h1 span+span>span{animation-delay:.34s}
 .hx-video{display:block;width:min(100%,400px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0E2270;color:#fff;box-shadow:0 30px 50px -24px rgba(0,0,0,.6);animation:in .8s .9s both;text-decoration:none}
 .hx-video video{width:100%;height:100%;object-fit:cover}
+.hx-network-note{display:none;margin-top:8px;font-size:10px;line-height:1.2;font-weight:500;letter-spacing:.01em;color:rgba(255,255,255,.72)}
+.hx-network-note.on{display:block}
 .hx-video b{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
 .hx-video b::before{content:'';width:34px;height:34px;border-radius:50%;background:var(--mhv-yellow) linear-gradient(#0B0E1A,#0B0E1A) 55% 50%/11px 13px no-repeat;clip-path:circle()}
 .hx-video b span{background:rgba(5,7,13,.7);padding:5px 10px;border-radius:8px}
@@ -643,6 +645,7 @@ html[data-skin="clean"] .cta-btn{background:#0B0E1A;color:#fff}
     <div class="hx-stage"><div class="hx-video" id="hxBox">
       <video id="hxVideo" muted loop playsinline preload="none" data-src="MHVwork_promo_v3_NL.mp4" aria-label="Promovideo, tik voor geluid"></video>
     </div></div>
+    <p id="hxNetworkNote" class="hx-network-note" aria-live="polite">mobiel netwerk gedetecteerd</p>
   </section>
 
   <!-- Form panel / mobile bottom sheet -->
@@ -1081,32 +1084,50 @@ function hxForget(){
     }
   }catch(e){}
   const v=document.getElementById('hxVideo'), box=document.getElementById('hxBox');
-  const hx=document.querySelector('.hx'), small=matchMedia('(max-width:820px)');
-  const close=()=>{ box.classList.remove('on'); hx.classList.remove('playing'); hx.style.backgroundColor=''; v.pause(); };
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ document.querySelector('.hx-pitch').pauseAnimations(); }
-  else setTimeout(()=>{
-    // zonder internet of met databesparing blijft alleen het veld staan
-    if(!navigator.onLine||(navigator.connection&&navigator.connection.saveData)) return;
+  const hx=document.querySelector('.hx'), note=document.getElementById('hxNetworkNote');
+  const small=matchMedia('(max-width:820px)');
+  const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  const networkType=()=>String(connection&&connection.type||'unknown').toLowerCase();
+  const allowed=()=>['wifi','ethernet'].includes(networkType());
+  const close=()=>{
+    box.classList.remove('on'); hx.classList.remove('playing'); hx.style.backgroundColor='';
+    v.pause(); v.removeAttribute('src'); v.load(); v.dataset.started='0';
+  };
+  const start=()=>{
+    if(!allowed()||!navigator.onLine||(connection&&connection.saveData)||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if(v.dataset.started==='1') return;
     v.onplaying=()=>{ box.classList.add('on'); hx.classList.add('playing'); };
     v.onerror=close; v.onended=close;
-    v.dataset.started='1'; v.src=v.dataset.src; v.play().catch(()=>{});
-  },3000);
+    v.dataset.started='1'; v.src=v.dataset.src; v.play().catch(close);
+  };
+  const checkNetwork=()=>{
+    const type=networkType();
+    note.classList.toggle('on',type==='cellular');
+    if(!allowed()){ close(); return; }
+    if(navigator.onLine&&!(connection&&connection.saveData)) setTimeout(start,3000);
+  };
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ document.querySelector('.hx-pitch').pauseAnimations(); }
+  else setTimeout(checkNetwork,3000);
+  if(connection&&connection.addEventListener) connection.addEventListener('change',checkNetwork);
+  addEventListener('offline',close);
+  addEventListener('online',checkNetwork);
   // de rand boven en onder de video krijgt dezelfde kleur als het videobeeld
   const c=document.createElement('canvas').getContext('2d'); c.canvas.width=c.canvas.height=1;
   v.ontimeupdate=()=>{ if(!small.matches){ hx.style.backgroundColor=''; return; }
     try{ c.drawImage(v,4,4,4,4,0,0,1,1); const p=c.getImageData(0,0,1,1).data; hx.style.backgroundColor=`rgb(${p[0]},${p[1]},${p[2]})`; }catch(e){} };
-  box.onclick=()=>{ v.muted=!v.muted; v.play(); };
-  addEventListener('offline',close);
+  box.onclick=()=>{ if(!allowed()) return; v.muted=!v.muted; v.play().catch(()=>{}); };
 })();
+function hxVideoNetworkAllowed(){ const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection; return !!c&&['wifi','ethernet'].includes(String(c.type||'').toLowerCase()); }
 function hxVideoLang(){
   const v=document.getElementById('hxVideo'); if(!v) return;
   const src=(window.MHVI18N&&MHVI18N.lang)==='en'?'MHVwork_promo_v3_EN.mp4':'MHVwork_promo_v3_NL.mp4';
   v.dataset.src=src;
-  if(v.getAttribute('src')===src) return;
-  const started=v.dataset.started==='1';
-  const wasMuted=v.muted;
-  v.pause(); v.src=src; v.load(); v.muted=wasMuted;
-  if(started) v.play().catch(()=>{});
+  if(v.dataset.src===src) return;
+  v.dataset.src=src;
+  if(v.dataset.started==='1'&&hxVideoNetworkAllowed()){
+    const wasMuted=v.muted; v.pause(); v.src=src; v.load(); v.muted=wasMuted;
+    v.play().catch(()=>{});
+  }
 }
 lgSync(); window.addEventListener('mhv:lang',function(){lgSync();hxVideoLang();});
 </script>
